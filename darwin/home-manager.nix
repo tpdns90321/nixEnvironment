@@ -58,6 +58,7 @@ let
     "karabiner-elements"
     "obsidian"
     "zerotier-one"
+    "tigervnc"
 
     # LLM
     "lm-studio"
