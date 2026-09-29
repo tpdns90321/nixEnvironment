@@ -4,6 +4,8 @@
 
 Shared package lists and Home Manager program settings consumed by Darwin, NixOS, and standalone outputs.
 
+Existing domain guidance retained: package composition and program attrsets have different caller contracts.
+
 ## WHERE TO LOOK
 
 | Task | Location | Notes |
@@ -18,17 +20,19 @@ Shared package lists and Home Manager program settings consumed by Darwin, NixOS
 
 ## CONVENTIONS
 
-- `packages_desktop.nix` composes `packages.nix` and then conditionally appends desktop packages when `isDesktop` is true.
-- `additionalPackages` is a list of package attribute names, mapped with `pkgs.${name}`; validate names before adding them.
-- `home-manager.nix` returns attrsets that callers merge with platform-specific program settings.
+- `packages_desktop.nix` always composes `packages.nix`; its non-desktop branch adds `qemu-utils`.
+- Desktop packages include wrapped Helm and Helmfile sharing the helm-diff/helm-secrets plugin directory.
+- `home-manager.nix` returns a programs attrset, not a complete Home Manager module.
+- Darwin passes `isDesktop = true`; NixOS forwards the host flag into the shared program settings.
+- Shell initialization uses `zsh.initContent` with `mkBefore`; Neovim config mixes Vimscript and Lua.
+- Custom Vim plugins are enabled only for desktop configurations.
 - Shared files should accept only the arguments already used by callers unless every import site is updated together.
 
 ## ANTI-PATTERNS
 
 - Do not put macOS-only Homebrew, casks, or App Store apps here; those belong under `darwin/` and flake special args.
-- Do not put host-only tools here unless they are genuinely portable defaults.
-- Do not bypass `packages_desktop.nix` when adding desktop packages for both Linux desktop and Darwin.
 - Do not manually drift `pi-coding-agent.json` from its lock file.
+- Do not treat commented coding-agent package entries as enabled installations.
 
 ## CHECKS
 
@@ -36,3 +40,5 @@ Shared package lists and Home Manager program settings consumed by Darwin, NixOS
 nix flake check
 ./update-pi-coding-agent.sh
 ```
+
+The updater changes package metadata and builds the package; it is not a read-only lint command.
