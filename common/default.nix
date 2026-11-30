@@ -11,11 +11,10 @@
         });
       in {
         vscode-with-extensions = unstablePkgs.vscode-with-extensions;
-        # codex = unstablePkgs.codex;
-        # claude-code = unstablePkgs.claude-code;
+        # coding agents track unstable; everything else stays on stable to keep binary-cache hits
+        codex = unstablePkgs.codex;
+        claude-code = unstablePkgs.claude-code;
         pi-coding-agent = final.callPackage ./pi-coding-agent.nix { };
-        uv = unstablePkgs.uv;
-        alacritty = unstablePkgs.alacritty;
       })
       inputs.nix-vscode-extensions.overlays.default
     ];

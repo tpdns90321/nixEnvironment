@@ -5,7 +5,7 @@
       url = "github:nixos/nixpkgs/release-26.05";
     };
     nixpkgs_unstable = {
-      url = "github:nixos/nixpkgs/master";
+      url = "github:nixos/nixpkgs/nixpkgs-unstable";
     };
     nixos = {
       url = "github:nixos/nixpkgs/nixos-26.05";
@@ -54,7 +54,7 @@
           inherit inputs;
           user = "kang";
           additionalBrews = [ "kakaocli" ];
-          additionalCasks = [ "android-studio" "claude" "discord" "parallels@19" "raspberry-pi-imager" "steam" "iterm2" "moonlight" "wireshark-app" "virtualbox" "zoom" "obs" "zap" "figma" "notion" ];
+          additionalCasks = [ "android-studio" "claude" "discord" "parallels@19" "raspberry-pi-imager" "steam" "iterm2" "moonlight" "wireshark-app" "virtualbox" "zoom" "obs" "figma" "notion" ];
           additionalAppStore = {
             "KakaoTalk" = 869223134;
             "Blackmagic Disk Speed Test" = 425264550;
