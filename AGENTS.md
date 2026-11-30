@@ -37,7 +37,7 @@ nixEnvironment/
 | Add a host | `hosts/<host>/`, `flake.nix` | Pair `default.nix` with hardware config when NixOS. |
 | Work on k3s services | `k3sCluster/` | Read its child AGENTS.md first. |
 | Change service chart templates | `k3sCluster/charts/AGENTS.md` | Maps local and upstream split releases. |
-| Update pi coding agent package | `update-pi-coding-agent.sh`, `common/pi-coding-agent.*` | Script refreshes JSON lock and checks `pi --version`. |
+| Change coding-agent package source | `common/default.nix` | Coding agents (`codex`, `claude-code`, `pi-coding-agent`) come from the `nixpkgs_unstable` overlay; other packages stay on stable. |
 | Record durable corrections | `tasks/lessons.md` | Only record concrete repeat-prone lessons. |
 
 ## CODE MAP
@@ -64,7 +64,7 @@ nixEnvironment/
 
 - Do not move host-specific settings into `common/` unless every consuming platform should inherit them.
 - Do not add desktop packages to the base package layer; keep GUI-heavy packages behind `isDesktop`.
-- Do not hand-edit generated package-lock JSON for `pi-coding-agent`; use the updater script.
+- Do not add Rust-heavy tools to the unstable overlay; uncached unstable builds compile from source.
 - Do not remove sops-nix wiring when touching hosts or k3s modules.
 - Do not flatten `k3sCluster/charts/` values/secrets into `helmfile.yaml`; release-local files are intentional.
 
@@ -83,7 +83,6 @@ nix flake show
 ./setup_mac.sh
 sudo nixos-rebuild switch --flake .#<hostname>
 home-manager switch --flake .#kang-x86_64-linux
-./update-pi-coding-agent.sh
 cd k3sCluster && helmfile sync
 ```
 

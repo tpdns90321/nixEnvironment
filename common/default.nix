@@ -14,7 +14,7 @@
         # coding agents track unstable; everything else stays on stable to keep binary-cache hits
         codex = unstablePkgs.codex;
         claude-code = unstablePkgs.claude-code;
-        pi-coding-agent = final.callPackage ./pi-coding-agent.nix { };
+        pi-coding-agent = unstablePkgs.pi-coding-agent;
       })
       inputs.nix-vscode-extensions.overlays.default
     ];
