@@ -19,6 +19,10 @@
     sopsFile = ./k3s_token_secret;
     format = "binary";
   };
+  sops.secrets.wg_home_secret = {
+    sopsFile = ./wg_home_secret;
+    format = "binary";
+  };
 
   security.pam.enableFscrypt = true;
   services.openssh.enable = true;
@@ -106,12 +110,25 @@ DNSStubListenerExtra=192.168.172.1
       Environment = "PATH=${pkgs.iptables}/bin/";
       ExecStart = ''${pkgs.busybox}/bin/sh -c "sleep 60 && \
       iptables -t nat -I PREROUTING 1 -i br-internal -j RETURN && \
-      iptables -I FORWARD 1 -i br-internal -j RETURN"'';
+      iptables -I FORWARD 1 -i br-internal -j RETURN && \
+      iptables -t nat -I POSTROUTING 1 -s 192.168.123.0/24 -j MASQUERADE"'';
     };
     wantedBy = [ "multi-user.target" ];
   };
 
   networking.firewall = {
-    allowedUDPPorts = [ 67 68 53 ];
+    allowedUDPPorts = [ 67 68 53 51845 ];
+  };
+
+  networking.wg-quick.interfaces.wg-home = {
+    address = [ "192.168.123.1/24" ];
+    listenPort = 51845;
+    privateKeyFile = config.sops.secrets.wg_home_secret.path;
+    peers = [
+      {
+        publicKey = "KSY+aV+oqhKm1rrX8CJlY9hHNClwjpQrI/glFoLHmhM=";
+        allowedIPs = [ "192.168.123.3/32" ];
+      }
+    ];
   };
 }
