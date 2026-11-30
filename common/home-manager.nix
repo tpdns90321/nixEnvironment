@@ -80,6 +80,9 @@ function minikube-kubectl() {
 
 # homebrew
 export PATH=$PATH:/opt/homebrew/bin
+
+# bun
+export PATH=$PATH:$HOME/.bun/bin/
 '' else (if isDesktop then ''
 export PATH=$PATH:~/.npm-global/bin
 export NODE_PATH=~/.npm-global/lib/node_modules

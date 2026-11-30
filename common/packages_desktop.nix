@@ -32,7 +32,6 @@ let
   kubectl
 
   # js development
-  bun
   fnm
   nodejs
   pnpm
@@ -69,7 +68,6 @@ let
 
   # lspconfig
   gopls
-  rust-analyzer
   ruff
   vscode-langservers-extracted
   typescript-language-server
