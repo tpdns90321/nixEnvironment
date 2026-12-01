@@ -2,23 +2,23 @@
   description = "A nix environment for me";
   inputs = {
     nixpkgs = {
-      url = "github:nixos/nixpkgs/release-25.05";
+      url = "github:nixos/nixpkgs/release-26.05";
     };
     nixpkgs_unstable = {
-      url = "github:nixos/nixpkgs/master";
+      url = "github:nixos/nixpkgs/nixpkgs-unstable";
     };
     nixos = {
-      url = "github:nixos/nixpkgs/nixos-25.05";
+      url = "github:nixos/nixpkgs/nixos-26.05";
     };
     nixos-hardware = {
       url = "github:nixos/nixos-hardware/master";
     };
     home-manager = {
-      url = "github:nix-community/home-manager/release-25.05";
+      url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     darwin = {
-      url = "github:LnL7/nix-darwin/nix-darwin-25.05";
+      url = "github:LnL7/nix-darwin/nix-darwin-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     copilot-vim = {
@@ -37,13 +37,9 @@
       url = "github:nix-community/nix-vscode-extensions";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nixos-generators = {
-      url = "github:nix-community/nixos-generators";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  outputs = { self, darwin, home-manager, nixpkgs, nixos, nixos-hardware, sops-nix, nixos-generators, ... }@inputs: 
+  outputs = { self, darwin, home-manager, nixpkgs, nixos, nixos-hardware, sops-nix, ... }@inputs: 
   {
     darwinConfigurations = {
       "kang-macbook-air" = darwin.lib.darwinSystem {
@@ -57,13 +53,15 @@
         specialArgs = {
           inherit inputs;
           user = "kang";
-          additionalBrews = [ "minikube" "vfkit" ];
-          additionalCasks = [ "android-studio" "claude" "discord" "parallels@19" "raspberry-pi-imager" "steam" "iterm2" "moonlight" "wireshark-app" "virtualbox" "zen" "zoom" "obs" "zap" ];
+          additionalBrews = [ "kakaocli" ];
+          additionalCasks = [ "android-studio" "claude" "discord" "parallels@19" "raspberry-pi-imager" "steam" "iterm2" "moonlight" "wireshark-app" "virtualbox" "zoom" "obs" "figma" "notion" ];
           additionalAppStore = {
             "KakaoTalk" = 869223134;
             "Blackmagic Disk Speed Test" = 425264550;
           };
           additionalPackages = [
+            "podman"
+            "podman-compose"
             "mitmproxy"
           ];
           sops-nix = sops-nix.homeManagerModules.sops;
@@ -72,32 +70,17 @@
     };
 
     # use in wsl
-    homeConfigurations.kang = let pkgs = nixpkgs.legacyPackages.x86_64-linux; in home-manager.lib.homeManagerConfiguration {
-      modules = [
-        ./standalone
-        ./hosts/wsl
-      ];
-      extraSpecialArgs = { inputs = inputs; user = "kang"; isDesktop = true; additionalPackages = []; };
-    };
-
-    # use in raspberry pi 4
-    homeConfigurations.pi = let pkgs = nixpkgs.legacyPackages.aarch64-linux; in home-manager.lib.homeManagerConfiguration {
-
-      modules = [
-        sops-nix.homeManagerModules.sops
-        ./standalone
-        ./hosts/rpi4
-      ];
-      extraSpecialArgs = {
-        inputs = inputs;
-        user = "pi";
-        isDesktop = false;
-        additionalPackages = [
-          "wakeonlan"
-          "caddy"
-        ];
-      };
-    };
+    homeConfigurations = builtins.listToAttrs (map (architecture:
+      let pkgs = nixpkgs.legacyPackages.${architecture}; in {
+        name = "kang-${architecture}";
+        value = home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          modules = [
+            ./standalone
+          ];
+          extraSpecialArgs = { inputs = inputs; user = "kang"; isDesktop = true; additionalPackages = []; };
+        };
+      }) [ "x86_64-linux" "aarch64-linux" ]);
 
     nixosConfigurations.kang-stay-nixos =
       let system = "x86_64-linux";
@@ -168,6 +151,16 @@
       ];
     };
 
+    nixosConfigurations.kang-ryzen-pve = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inputs = inputs; additionalPackages = []; isDesktop = true; };
+      modules = [
+        home-manager.nixosModules.home-manager
+        ./nixos
+        ./hosts/kang_ryzen_pve
+      ];
+    };
+
     nixosConfigurations.kang-virtualbox = nixos.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = { inputs = inputs; additionalPackages = [ "wlr-randr" ]; isDesktop = true; };
@@ -197,21 +190,52 @@
       allSystems = [ "x86_64-linux" "aarch64-linux" ];
       in
       nixpkgs.lib.genAttrs allSystems (system: {
-        tui-only = nixos-generators.nixosGenerate {
+        tui-only = (nixos.lib.nixosSystem {
           inherit system;
           specialArgs = { inputs = inputs; additionalPackages = [ ]; isDesktop = false;  };
           modules = [
             home-manager.nixosModules.home-manager
             ./nixos
-            ./hosts/kang_virtualbox
             {
-              nix.registry.nixpkgs.flake = nixpkgs;
               users.users.kang.password = "";
-              virtualisation.diskSize = 1024 * 20;
+              virtualisation.diskSizeAutoSupported = true;
+              services.openssh.enable = true;
+
+              systemd.services."serial-getty@ttyS0" = {
+                enable = true;
+                wantedBy = [ "getty.target" ];
+                serviceConfig.Restart = "always";
+              };
             }
           ];
-          format = "qcow";
+        }).config.system.build.images;
+
+        microvm-nixos = let
+          pkgs = import nixpkgs { inherit system; };
+          eval = nixos.lib.nixosSystem {
+          inherit system;
+          specialArgs = { inputs = inputs; additionalPackages = [ ]; isDesktop = false;  };
+          modules = [
+            home-manager.nixosModules.home-manager
+            ./nixos
+            ./nixos/microvm.nix
+          ];
+        }; in pkgs.callPackage "${nixpkgs}/nixos/lib/make-ext4-fs.nix" {
+          storePaths = [ eval.config.system.build.toplevel ];
+          volumeLabel = "NIXROOT";
+          populateImageCommands = ''
+          mkdir -p ./files/sbin/
+          ln -sf ${eval.config.system.build.toplevel}/init ./files/sbin/init
+          '';
         };
+
+        kang-homemanager = (home-manager.lib.homeManagerConfiguration {
+          pkgs = nixpkgs.legacyPackages.${system};
+          modules = [
+            ./standalone
+          ];
+          extraSpecialArgs = { inputs = inputs; user = "kang"; isDesktop = true; additionalPackages = ["iconv"]; };
+        }).activationPackage;
       });
   };
 }

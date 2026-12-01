@@ -7,26 +7,16 @@
       (final: prev: let
         unstablePkgs = (import inputs.nixpkgs_unstable {
           inherit config;
-          inherit (final) system;
+          system = final.stdenv.hostPlatform.system;
         });
       in {
         vscode-with-extensions = unstablePkgs.vscode-with-extensions;
+        # coding agents track unstable; everything else stays on stable to keep binary-cache hits
         codex = unstablePkgs.codex;
         claude-code = unstablePkgs.claude-code;
-        uv = unstablePkgs.uv;
+        pi-coding-agent = unstablePkgs.pi-coding-agent;
       })
       inputs.nix-vscode-extensions.overlays.default
     ];
-  };
-
-  home-manager = {
-    users.kang = {
-      home.file.".env.nvim" = {
-        enable = true;
-        text = ''
-          ESLINT_USE_FLAT_CONFIG=false
-        '';
-      };
-    };
   };
 }

@@ -1,4 +1,4 @@
-{ config, pkgs, lib, inputs, isDesktop ? false, ... }:
+{ config, lib, pkgs, inputs, isDesktop ? false, ... }:
 
 let
   userName = "tpdns90321";
@@ -10,12 +10,13 @@ let
     theme = "robbyrussell";
   };
 
-  zsh.initContent = lib.mkBefore (''
+  zsh.initContent = pkgs.lib.mkBefore (''
     # nix
     export NIXPKGS_ALLOW_UNFREE=1
 
     # editor
     export EDITOR=nvim
+    export ESLINT_USE_FLAT_CONFIG=false
     '' + (if isDesktop then ''
     # direnv
     eval "$(direnv hook zsh)"
@@ -33,15 +34,13 @@ let
       set +a
     fi
 
-    if [ -f ~/.env.* ]; then
-      for file in ~/.env.*; do
-        set -a
-        if [ -f $file ]; then
-          . $file
-        fi
-        set +a
-      done
-    fi
+    for file in $(ls ~/.env.*); do
+      set -a
+      if [ -f $file ]; then
+        . $file
+      fi
+      set +a
+    done
 
     function fscrypt-mosh() {
       host=$1
@@ -50,9 +49,12 @@ let
       echo -n "Password: "
       read -s password
       export SSHPASS=$password
-      PATH=$PATH:${pkgs.sshpass}/bin/ 
-      pgrep -f "^ssh -Nf $ip$" || sshpass -e ssh -Nf $ip && mosh --ssh="sshpass -e ssh" $ip && pgrep -f "mosh-client .*$ip" || pkill -f "^ssh -Nf $ip$"
+      pgrep -f "^ssh -Nf $ip$" || ${pkgs.sshpass}/bin/sshpass -e ssh -Nf $ip && mosh --ssh="${pkgs.sshpass}/bin/sshpass -e ssh" $ip && pgrep -f "mosh-client .*$ip" || pkill -f "^ssh -Nf $ip$"
       unset SSHPASS
+    }
+
+    function git-worktree() {
+      git worktree add ../$(basename $(pwd))-$1 $1
     }
   '' + (if pkgs.stdenv.hostPlatform.isDarwin then ''
 # react-native android
@@ -75,13 +77,26 @@ function minikube() {
 function minikube-kubectl() {
   PATH="$PATH:/opt/homebrew/bin/" KUBECONFIG=~/.kube/minikube-config command minikube kubectl -- "$@"
 }
-'' else ""));
+
+# homebrew
+export PATH=$PATH:/opt/homebrew/bin
+
+# bun
+export PATH=$PATH:$HOME/.bun/bin/
+'' else (if isDesktop then ''
+export PATH=$PATH:~/.npm-global/bin
+export NODE_PATH=~/.npm-global/lib/node_modules
+'' else "")));
 
   tmux = {
     enable = true;
     keyMode = "vi";
     extraConfig = ''
       set -g default-command "$SHELL"
+
+      # for pi-coding-agent's modifier shortcuts
+      set -g extended-keys on
+      set -g extended-keys-format csi-u
 
       # https://blog.sanctum.geek.nz/vi-mode-in-tmux/
       bind -T copy-mode-vi v send -X begin-selection
@@ -105,8 +120,6 @@ function minikube-kubectl() {
       lsp-zero-nvim
       nvim-cmp
       nvim-lspconfig
-      nvim-treesitter
-      nvim-treesitter-parsers.html
       cmp-buffer
       cmp-path
       luasnip
@@ -117,19 +130,19 @@ function minikube-kubectl() {
       ale
     ] ++ (pkgs.callPackage (import ./customVimPlugins.nix inputs) {})) else []));
 
-    extraPackages = with pkgs; [
-      # lspconfig
-      nixd
-    ] ++ (if isDesktop then [
-      gopls
-      rust-analyzer
-      ruff
-      nodePackages_latest.vscode-langservers-extracted
-      nodePackages_latest.typescript-language-server
-      nodePackages_latest."@tailwindcss/language-server"
-      pyright
-      typescript
-    ] else []);
+#    extraPackages = with pkgs; [
+#      # lspconfig
+#      nixd
+#    ] ++ (if isDesktop then ([
+#      gopls
+#      rust-analyzer
+#      ruff
+#      nodePackages_latest.vscode-langservers-extracted
+#      nodePackages_latest.typescript-language-server
+#      nodePackages_latest."@tailwindcss/language-server"
+#      pyright
+#      typescript
+#    ] ++ (if stdenv.hostPlatform.isLinux then [guile-lsp-server] else [])) else []);
 
     extraConfig = ''
       " white space
@@ -179,40 +192,36 @@ function minikube-kubectl() {
       let g:ale_fix_on_save = 1
     '';
 
-    extraLuaConfig = ''
-      -- treesitter setup
-      require'nvim-treesitter.configs'.setup {
-        highlight = {
-          enable = true,
-        },
-      }
+    initLua = ''
       -- lsp setup
-      local lsp = require('lsp-zero').preset({})
+      local lsp = require('lsp-zero')
 
       lsp.on_attach(function(client, bufnr)
         lsp.default_keymaps({buffer = bufnr})
       end)
 
       -- language servers
-      require('lspconfig').ts_ls.setup({})
+      vim.lsp.enable('ts_ls')
 
-      require('lspconfig').eslint.setup({
+      vim.lsp.enable('eslint')
+      vim.lsp.config['eslint'] = {
         settings = {
           experimental = {
             useFlatConfig = nil,
           },
         },
-      })
+      }
 
-      require('lspconfig').nixd.setup({})
+      vim.lsp.enable('nixd')
       '' + (if isDesktop then ''
-      require('lspconfig').gopls.setup({})
+      vim.lsp.enable('gopls')
 
-      require('lspconfig').pyright.setup({})
+      vim.lsp.enable('pyright')
 
-      require('lspconfig').tailwindcss.setup({})
+      vim.lsp.enable('tailwindcss')
 
-      require('lspconfig').rust_analyzer.setup({
+      vim.lsp.enable('rust_analyzer')
+      vim.lsp.config['rust_analyzer'] = {
         settings = {
           ["rust-analyzer"] = {
             files = {
@@ -220,10 +229,18 @@ function minikube-kubectl() {
             },
           }
         }
-      })
+      }
 
-      require('lspconfig').ruff.setup({})
-      '' else "") + ''
+      vim.lsp.enable('ruff')
+
+      '' else "") +
+      (if pkgs.stdenv.hostPlatform.isLinux && isDesktop then ''
+      vim.lsp.config['guile_ls'] = {
+        filetypes = { "scheme" },
+      }
+      vim.lsp.enable('guile_ls')
+      '' else "")
+      + ''
 
       lsp.setup()
 
@@ -291,9 +308,11 @@ function minikube-kubectl() {
   git = {
     enable = true;
     ignores = [ "*.swp" ];
-    userName = userName;
-    userEmail = userEmail;
-    extraConfig = {
+    settings = {
+      user = {
+        name = userName;
+        email = userEmail;
+      };
       core = {
         editor = "nvim";
       };
@@ -312,5 +331,6 @@ function minikube-kubectl() {
   alacritty = {
     enable = isDesktop;
     settings.font.size = 13;
+    settings.terminal.shell = "${pkgs.zsh}/bin/zsh";
   };
 }

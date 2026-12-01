@@ -19,22 +19,23 @@ let
   direnv
 
   # AI Code Assistant
-  codex
-  claude-code
+  # claude-code
+  pi-coding-agent
+
+  # AI Code Assistant's dependencies
+  ripgrep
 
   # GUI Application for work
   alacritty
-  gimp
 
   # Kubernetes development
   kubectl
 
   # js development
   fnm
-  nodejs_22
-  nodePackages_latest.npm
-  nodePackages_latest.pnpm
-  nodePackages_latest.yarn
+  nodejs
+  pnpm
+  yarn
 
   # golang development
   go
@@ -65,14 +66,37 @@ let
     }
   )
 
+  # lspconfig
+  gopls
+  ruff
+  vscode-langservers-extracted
+  typescript-language-server
+  tailwindcss-language-server
+  pyright
+  typescript
+
+  # test
+  python3Packages.coverage
 ] ++
   (if pkgs.stdenv.hostPlatform.isLinux then 
     [
+      # temporary painter
+      gimp
       # vnc client
       wayvnc
 
       # wireshark
       wireshark
-    ]
+
+      # AI Code Assistant
+      codex
+
+      # lspconfig
+      guile-lsp-server
+
+      # pi-coding-agent
+      # bubblewrap
+      # socat
+    ] ++ (if isDesktop then [guile guix] else [])
   else [])
-) else [])
+) else with pkgs; [ qemu-utils ])

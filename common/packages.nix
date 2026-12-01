@@ -1,13 +1,13 @@
-{ pkgs, inputs, lib, additionalPackages ? [ ] }:
+{ pkgs, lib, inputs, additionalPackages ? [ ] }:
 
 (with pkgs; [
-  curlHTTP3
+  curl
   git
   gh
   home-manager
   jc
   jq
-  neofetch
+  fastfetch
   mosh
   screen
   tmux
@@ -18,4 +18,7 @@
   age
   ssh-to-age
   sops
+
+  # lspconfig
+  nixd
 ]) ++ (builtins.map (name: pkgs.${name}) additionalPackages)

@@ -32,7 +32,7 @@
     LC_TIME = "ko_KR.UTF-8";
   };
   i18n.inputMethod = {
-    enable = true;
+    enable = isDesktop;
     type = "kime";
   };
 
@@ -41,6 +41,7 @@
   xdg.portal.enable = isDesktop;
 
   # Configure keymap in X11
+  services.xserver.enable = isDesktop;
   services.xserver.xkb = {
     layout = "kr";
     variant = "kr104";
@@ -62,7 +63,7 @@
 
   # List packages installed in system profile. To search, run:
   # $ nix search wget
-  environment.systemPackages = (import ../common/packages_desktop.nix { inherit pkgs inputs lib additionalPackages isDesktop; });
+  environment.systemPackages = (import ../common/packages_desktop.nix { inherit pkgs inputs lib additionalPackages isDesktop; }) ++ (with pkgs; [exfatprogs]);
 
   environment.variables = {
     EDITOR = "nvim";
@@ -90,14 +91,14 @@
   };
 
   fonts = {
-    packages = with pkgs; [
+    packages = if isDesktop then (with pkgs; [
       noto-fonts
       noto-fonts-cjk-sans
-      noto-fonts-emoji
+      noto-fonts-color-emoji
       font-awesome
       nanum
       nanum-gothic-coding
-    ];
+    ]) else [];
 
     fontconfig.defaultFonts = {
       serif = [ "NanumMyeongjo" "Noto Serif" ];
@@ -108,6 +109,9 @@
   programs.zsh.enable = true;
 
   programs.wireshark.enable = isDesktop;
+
+  hardware.graphics.enable = isDesktop;
+  hardware.graphics.enable32Bit = isDesktop;
 
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
@@ -134,5 +138,5 @@
   # this value at the release version of the first install of this system.
   # Before changing this value read the documentation for this option
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
-  system.stateVersion = "25.11"; # Did you read the comment?
+  system.stateVersion = "26.05"; # Did you read the comment?
 }
