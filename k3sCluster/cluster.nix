@@ -102,7 +102,6 @@ let VIP = "192.168.219.150"; in {
   networking.bridges.br0 = {
     interfaces = [
       (if config.networking.hostName == "kang-stay-gmk" then "enp3s0" else "end0") # Replace with your network interface
-      "ztfp6i26fp"
     ];
   };
 
@@ -194,8 +193,6 @@ let VIP = "192.168.219.150"; in {
       4001
       4002
       20048
-      # Zerotier
-      9993
     ];
     allowedUDPPorts = [
       # k3s flannel
@@ -207,8 +204,6 @@ let VIP = "192.168.219.150"; in {
       4001
       4002
       20048
-      # Zerotier
-      9993
       # Wireguard
       51821
       # Wireguard k3s
@@ -223,10 +218,6 @@ iptables -t nat -A PREROUTING -p tcp --dport 50443 -j DNAT --to-destination :443
 '';
     checkReversePath = false;
   };
-
-  # Enable Zerotier
-  services.zerotierone.enable = true;
-  systemd.services.zerotierone.wantedBy = lib.mkForce [ ];
 
   environment.etc."keepalived_notify.sh" = {
     text = with pkgs; ''
@@ -257,7 +248,6 @@ case $STATE in
         ${k3s}/bin/k3s kubectl label nodes ${config.networking.hostName} current-mode=primary --overwrite
 
         ${systemd}/bin/systemctl start nfs-server.service
-        ${systemd}/bin/systemctl start zerotierone.service
         ;;
     "BACKUP"|"FAULT"|"STOP")
         ${drbd}/bin/drbdadm attach all
@@ -267,7 +257,6 @@ case $STATE in
         # Stop K3s server
         ${systemd}/bin/systemctl stop nfs-server.service
         ${systemd}/bin/systemctl stop k3s_server.service
-        ${systemd}/bin/systemctl stop zerotierone.service
         # Unmount DRBD device
         ${util-linux}/bin/umount /var/lib/rancher/k3s/server
         ${util-linux}/bin/umount /nfs
