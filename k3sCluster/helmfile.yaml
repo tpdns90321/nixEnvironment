@@ -3,10 +3,6 @@ repositories:
   url: https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner
 - name: traefik
   url: https://traefik.github.io/charts
-- name: jetstack
-  url: https://charts.jetstack.io
-- name: emberstack
-  url: https://emberstack.github.io/helm-charts
 
 releases:
 - name: traefik
@@ -30,25 +26,6 @@ releases:
     value: ReadWriteMany
   - name: nodeSelector.current-mode
     value: primary
-- name: cert-manager
-  namespace: cert-manager
-  chart: jetstack/cert-manager
-  set:
-    - name: crds.enabled
-      value: true
-    - name: prometheus.enabled
-      value: false
-- name: reflector
-  namespace: reflector
-  chart: emberstack/reflector
-- name: cert-manager-config
-  namespace: cert-manager-config
-  chart: ./charts/cert-manager-config
-  secrets:
-    - ./charts/cert-manager-config/secrets.yaml
-  needs:
-    - cert-manager/cert-manager
-    - reflector/reflector
 - name: adguard
   namespace: adguard
   chart: ./charts/adguardhome
