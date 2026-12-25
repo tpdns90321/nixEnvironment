@@ -2,9 +2,10 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
-{ pkgs, lib, inputs, additionalPackages, isDesktop, ... }:
+{ pkgs, lib, inputs, additionalPackages, isDesktop, minimalServer, ... }:
 
 {
+  _module.args.minimalServer = lib.mkDefault false;
   imports = [
     ../common
     ./home-manager.nix
@@ -63,7 +64,9 @@
 
   # List packages installed in system profile. To search, run:
   # $ nix search wget
-  environment.systemPackages = (import ../common/packages_desktop.nix { inherit pkgs inputs lib additionalPackages isDesktop; }) ++ (with pkgs; [exfatprogs]);
+  environment.systemPackages = let
+    packages = (import ../common/packages_desktop.nix { inherit pkgs inputs lib additionalPackages isDesktop; }) ++ (with pkgs; [exfatprogs]);
+  in if minimalServer then lib.filter (p: !(builtins.elem (lib.getName p) [ "deno" "gh" "neofetch" "qemu-utils" ])) packages else packages;
 
   environment.variables = {
     EDITOR = "nvim";
@@ -71,9 +74,9 @@
   };
 
   services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    pulse.enable = true;
+    enable = !minimalServer;
+    alsa.enable = !minimalServer;
+    pulse.enable = !minimalServer;
   };
 
   programs.sway = {

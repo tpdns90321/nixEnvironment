@@ -176,7 +176,7 @@
 
     nixosConfigurations.kang-rpi4 = nixos.lib.nixosSystem {
       system = "aarch64-linux";
-      specialArgs = { inputs = inputs; additionalPackages = [ "nfs-utils" ]; isDesktop = false; };
+      specialArgs = { inputs = inputs; additionalPackages = [ "nfs-utils" ]; isDesktop = false; minimalServer = true; };
       modules = [
         home-manager.nixosModules.home-manager
         sops-nix.nixosModules.sops
